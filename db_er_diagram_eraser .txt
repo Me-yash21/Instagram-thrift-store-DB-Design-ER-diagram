@@ -1,0 +1,160 @@
+customers [icon: user, color: Green] {
+  id serial pk
+  name varchar(50) 
+  email varchar(322) UNIQE 
+  username string
+  phone varchar(12)
+  createdAt timestamp
+  updateAt timestamp
+}
+
+addresses[icon: home]{
+  id serial pk
+  customer_id int fk NOT NULL
+  phone varchar(12)
+  address_line varchar(322)
+  city varchar(50)
+  state varchar(50)
+  zip_code varchar(20)
+  country varchar(50)
+}
+         
+categories[icon: book]{
+  id serial pk
+  name varchar(50)
+  description text
+}
+
+products [icon: computer]{
+  id serial pk
+  name varchar(100) 
+  category int fk
+  business_type enum[thrift,handcraft]
+  product_type enum[simple,varient]
+  createdAt timestamp
+  updatedAt timestamp
+}
+product_options[icon: file ]{
+  id serial pk
+  product_id int fk NOT NULL
+  name varchar(100) NOT NULL // e.g- Size, color, 
+}
+
+product_option_values[icon: lightbulb ]{
+  id serial pk
+  product_option_id int fk 
+  vaule varchar(100) NOT NULL //e.g- large, mediam, blue, red, orange
+}
+
+product_variants[icon:  vault, color: Blue]{
+  id serial pk 
+  product_id int fk
+  sku_code varchar(100) UNIQE
+  price int NOT NULL
+  inventory_type enum(bulk,serialized) 
+  status enum[active,inactive]
+  createdAt timestamp
+  updateAt timestamp
+}
+
+product_variant_option_values [icon: airplay, color: Orange]{
+  // it is Junction Table
+  id serial pk
+  variant_id int fk
+  product_option_id int fk
+  product_option_value_id int fk
+  // it composite unique key
+  uq_variant UNIQE (variant_id, product_option_id)
+}
+
+inventory_handcraft[icon: store, color: Red]{
+  id serial pk
+  variant_id int fk
+  on_hand_qty int NOT NULL
+  reserved_qty int
+  updatedAt timestamp
+}
+
+inventory_thrift[icon: store, color: Red]{
+  id serial pk
+  varient_id int fk
+  quantity int Default 1
+  price int NOT NULL
+  item_status enum(available,sold) Default  ' available'
+  condition_grade enum(excellent,good,poor)
+  condition_desc text
+  createdAt timestamp
+  updateAt timestamp
+}
+
+orders [icon: clipboard, color: Blue, colorMode: pastel]{
+  id serial pk
+  customer_id int fk NOT NULL
+  status enum[pending,delivered]
+  // [pending, confirmed,paid,processing,packed,shipped,delivered,cancelled]
+  payment_status enum[paid,pending]
+  grand_total int 
+  shipping_id int fk 
+}
+
+
+order_items[icon: list, color: Orange]{
+  id serial pk
+  order_id int fk NOT NULL
+  product_variant_id int fk NOT NULL
+  quantity int Default 1
+  per_unit_price int
+}
+
+payments[icon: money]{
+  id serial pk
+  order_id int fk
+  payment_status enum[pending, success,failed]
+  payment_mode enum[cod,upi,card]
+  transaction_ref varchar(150)
+  amount int
+  paidAt timestamp
+}
+
+shipments[icon: truck ]{
+
+    id serial pk
+    order_id int fk
+    shipping_address_id int fk
+    shipment_status enum[pending,shipped,in_transit,delivered]
+    carrier_name varchar(100)
+    tracking_number varchar(100)
+    shipped_at timestamp
+    delivered_at timestamp
+}
+
+addresses.customer_id - customers.id
+products.category > categories.id
+
+products.id < product_variants.product_id
+products.id  < product_options.product_id
+product_options.id  < product_option_values.product_option_id
+
+product_variants.id < product_variant_option_values.variant_id
+
+product_variant_option_values.product_option_id  > product_options.id
+
+product_variant_option_values.product_option_value_id > product_option_values.id
+
+inventory_handcraft.variant_id - product_variants.id
+
+inventory_thrift.varient_id - product_variants.id
+
+
+orders.id < order_items.order_id
+
+orders.customer_id > customers.id
+shipments.id - orders.shipping_id  
+
+order_items.product_variant_id > product_variants.id 
+
+product_variants.product_id > products.id
+
+payments.order_id - orders.id
+shipments.order_id - orders.id
+shipments.shipping_address_id > addresses.id
